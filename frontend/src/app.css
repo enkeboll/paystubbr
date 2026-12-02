@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+
+:root {
+	--surface-bg-light: #f8fafc;
+	--surface-bg-dark: #0b1120;
+	--card-bg-light: #ffffff;
+	--card-bg-dark: #111827;
+	--text-primary-light: #0f172a;
+	--text-primary-dark: #f1f5f9;
+	--text-muted-light: #475569;
+	--text-muted-dark: #94a3b8;
+	--border-subtle-light: #cbd5e1;
+	--border-subtle-dark: #1e293b;
+	--brand-accent-light: #0284c7;
+	--brand-accent-dark: #38bdf8;
+
+	--surface-bg: var(--surface-bg-light);
+	--card-bg: var(--card-bg-light);
+	--text-primary: var(--text-primary-light);
+	--text-muted: var(--text-muted-light);
+	--border-subtle: var(--border-subtle-light);
+	--brand-accent: var(--brand-accent-light);
+
+	@media (prefers-color-scheme: dark) {
+		--surface-bg: var(--surface-bg-dark);
+		--card-bg: var(--card-bg-dark);
+		--text-primary: var(--text-primary-dark);
+		--text-muted: var(--text-muted-dark);
+		--border-subtle: var(--border-subtle-dark);
+		--brand-accent: var(--brand-accent-dark);
+	}
+
+	@supports (color: light-dark(white, black)) {
+		--surface-bg: light-dark(var(--surface-bg-light), var(--surface-bg-dark));
+		--card-bg: light-dark(var(--card-bg-light), var(--card-bg-dark));
+		--text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+		--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+		--border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+		--brand-accent: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+	}
+
+	color-scheme: light dark;
+	accent-color: var(--brand-accent);
+}
+
+body {
+	background-color: var(--surface-bg);
+	color: var(--text-primary);
+	font-family:
+		ui-sans-serif,
+		system-ui,
+		-apple-system,
+		BlinkMacSystemFont,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	line-height: 1.5;
+	margin: 0;
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+	overscroll-behavior: contain;
+	background-color: var(--card-bg);
+	color: var(--text-primary);
+	border: 1px solid var(--border-subtle);
+	border-radius: 0.75rem;
+	padding: 1.5rem;
+	max-inline-size: min(92vw, 56rem);
+	inline-size: 100%;
+	box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.35);
+}
+
+dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background: rgb(15 23 42 / 0.65);
+	backdrop-filter: blur(2px);
+}
+
+/* Non-intrusive post-interaction form validation styling */
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+	border-color: #ef4444;
+	outline-color: #ef4444;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+	outline: 2px solid var(--brand-accent);
+	outline-offset: 2px;
+}
+
+/* Accessible visually-hidden utility */
+.visually-hidden {
+	position: absolute;
+	clip-path: inset(50%);
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	white-space: nowrap;
+}
+
+/* Container-query responsive data tables */
+.table-wrapper {
+	overflow: auto;
+	max-inline-size: 100%;
+	container-type: inline-size;
+	border: 1px solid var(--border-subtle);
+	border-radius: 0.75rem;
+	background-color: var(--card-bg);
+}
+
+.table-wrapper table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 0.875rem;
+}
+
+.table-wrapper thead {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	background-color: var(--surface-bg);
+}
+
+.table-wrapper th,
+.table-wrapper td {
+	padding: 0.75rem 1rem;
+	text-align: start;
+	border-block-end: 1px solid var(--border-subtle);
+	white-space: nowrap;
+}
+
+@container (width < 640px) {
+	.table-wrapper table,
+	.table-wrapper thead,
+	.table-wrapper tbody,
+	.table-wrapper tr,
+	.table-wrapper th,
+	.table-wrapper td {
+		display: block;
+		white-space: normal;
+	}
+
+	.table-wrapper thead {
+		display: none;
+	}
+
+	.table-wrapper tr {
+		margin-block-end: 0.75rem;
+		border-block-end: 2px solid var(--border-subtle);
+	}
+
+	.table-wrapper td[data-label]::before {
+		content: attr(data-label) ': ';
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+}

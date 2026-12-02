@@ -1,0 +1,128 @@
+name: paystubr-local
+
+x-backend-env: &backend-env
+  ENVIRONMENT: local-docker
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+  REGISTRATION_MODE: ${REGISTRATION_MODE:-INVITE_ONLY}
+  BOOTSTRAP_INVITE_CODE: ${BOOTSTRAP_INVITE_CODE:-paystubr-local-bootstrap}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-paystubr}:${POSTGRES_PASSWORD:-paystubr_dev_password}@postgres:5432/${POSTGRES_DB:-paystubr}
+  PROCRASTINATE_DATABASE_URL: postgresql://${POSTGRES_USER:-paystubr}:${POSTGRES_PASSWORD:-paystubr_dev_password}@postgres:5432/${POSTGRES_DB:-paystubr}
+  SESSION_SECRET_KEY: ${SESSION_SECRET_KEY}
+  VAULT_MASTER_KEY: ${VAULT_MASTER_KEY}
+  WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+  WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Paystubr}
+  WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-http://localhost:8080}
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  LOCAL_VAULT_PATH: /data/vault
+  BACKUP_DIR: /data/backups
+  AI_EXTRACTOR_PROVIDER: ${AI_EXTRACTOR_PROVIDER:-disabled}
+  AI_EXTRACTOR_MODEL: ${AI_EXTRACTOR_MODEL:-gemini-2.5-flash}
+  AI_EXTRACTOR_API_KEY: ${AI_EXTRACTOR_API_KEY:-}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paystubr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paystubr_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-paystubr}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-paystubr} -d ${POSTGRES_DB:-paystubr}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: ../backend
+      target: api
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend-api:
+    build:
+      context: ../backend
+      target: api
+    restart: unless-stopped
+    environment: *backend-env
+    volumes:
+      - vault_data:/data/vault
+      - backup_data:/data/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+  worker-default:
+    build:
+      context: ../backend
+      target: api
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.cli", "--queues", "default", "--concurrency", "4"]
+    environment: *backend-env
+    volumes:
+      - vault_data:/data/vault
+      - backup_data:/data/backups
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker-playwright:
+    build:
+      context: ../backend
+      target: worker-playwright
+    restart: unless-stopped
+    shm_size: "1gb"
+    command: ["python", "-m", "app.workers.cli", "--queues", "playwright", "--concurrency", "1"]
+    environment: *backend-env
+    volumes:
+      - vault_data:/data/vault
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      ORIGIN: ${PUBLIC_APP_URL:-http://localhost:8080}
+      INTERNAL_GRAPHQL_URL: http://backend-api:8000/graphql
+      INTERNAL_API_URL: http://backend-api:8000
+      PUBLIC_APP_NAME: ${APP_NAME:-Paystubr}
+    depends_on:
+      backend-api:
+        condition: service_healthy
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - frontend
+      - backend-api
+
+volumes:
+  pgdata:
+  vault_data:
+  backup_data:
+  caddy_data:

@@ -1,0 +1,1 @@
+"""Paystubr Backend Application."""

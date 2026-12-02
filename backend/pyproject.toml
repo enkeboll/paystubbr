@@ -1,0 +1,62 @@
+[project]
+name = "paystubr-backend"
+version = "0.1.0"
+description = "Paystubr GraphQL API, OCR/PDF extraction, W-2 imputation, CPI/COL analytics, and Playwright payroll sync engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "strawberry-graphql[fastapi]>=0.253.0",
+    "python-multipart>=0.0.18",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30.0",
+    "psycopg[binary,pool]>=3.2.3",
+    "alembic>=1.14.0",
+    "procrastinate>=2.14.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.1",
+    "argon2-cffi>=23.1.0",
+    "cryptography>=44.0.0",
+    "pyotp>=2.9.0",
+    "webauthn>=2.4.0",
+    "httpx>=0.28.0",
+    "pdfplumber>=0.11.4",
+    "pypdf>=5.1.0",
+    "pytesseract>=0.3.13",
+    "pdf2image>=1.17.0",
+    "Pillow>=11.0.0",
+    "boto3>=1.35.0",
+    "playwright>=1.49.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.4",
+    "pytest-asyncio>=0.24.0",
+    "aiosqlite>=0.20.0",
+    "reportlab>=4.2.5",
+    "ruff>=0.8.2",
+    "mypy>=1.13.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]

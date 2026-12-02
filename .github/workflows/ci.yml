@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Lint, Typecheck & Pytest
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paystubr
+          POSTGRES_PASSWORD: paystubr_test_password
+          POSTGRES_DB: paystubr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paystubr -d paystubr_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system OCR & PDF dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr poppler-utils
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: uv sync --all-extras --frozen || uv sync --all-extras
+
+      - name: Lint & Typecheck
+        working-directory: backend
+        run: |
+          uv run ruff check app tests
+          uv run mypy app
+
+      - name: Run Pytest Suite
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://paystubr:paystubr_test_password@localhost:5432/paystubr_test
+          SESSION_SECRET_KEY: ci-test-session-secret-key-32-bytes-minimum!!
+          VAULT_MASTER_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+        run: uv run pytest -v
+
+  frontend:
+    name: Frontend Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci || npm install
+
+      - name: SvelteKit Sync & Typecheck
+        working-directory: frontend
+        run: npm run check
+
+      - name: Run Unit Tests
+        working-directory: frontend
+        run: npm run test
+
+      - name: Production SSR Build Check
+        working-directory: frontend
+        run: npm run build
