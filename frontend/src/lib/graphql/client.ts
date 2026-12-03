@@ -42,11 +42,13 @@ export function formatCents(cents: number, currency = 'USD'): string {
 }
 
 export function formatCompactCents(cents: number, currency = 'USD'): string {
+	const isCompact = Math.abs(cents) >= 10_000_00;
 	return new Intl.NumberFormat('en-US', {
 		style: 'currency',
 		currency,
-		notation: Math.abs(cents) >= 10_000_00 ? 'compact' : 'standard',
-		maximumFractionDigits: 1
+		notation: isCompact ? 'compact' : 'standard',
+		minimumFractionDigits: isCompact ? 0 : 2,
+		maximumFractionDigits: isCompact ? 1 : 2
 	}).format((cents || 0) / 100);
 }
 

@@ -50,6 +50,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 FROM python:3.12-slim-bookworm AS worker-playwright
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libatomic1 \
     tesseract-ocr \
     tesseract-ocr-eng \
     poppler-utils \
@@ -68,7 +69,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 RUN mkdir -p /ms-playwright \
     && playwright install --with-deps chromium \
-    && chmod -R 755 /ms-playwright
+    && chmod -R 755 /ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 
 USER paystubr
 CMD ["python", "-m", "app.workers.cli", "--queues", "playwright", "--concurrency", "1"]
